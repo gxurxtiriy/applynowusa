@@ -1,6 +1,7 @@
 // ============================================================
 //  Express reverse proxy — Railway / Deplexo compatible
 //  Sitemap URLs always match current Railway host.
+//  Ads added: top (both), middle, above Apply Now.
 // ============================================================
 
 const express = require("express");
@@ -11,8 +12,56 @@ const PORT = process.env.PORT || 3000;
 
 const shopifyDomain = "amazonjobs4u.jobtalika.com";
 
+// ─── AD HELPER ─────────────────────────────────────────────────────────────
+function getAds() {
+  return {
+    top: `
+<div style="text-align:center;width:100%;padding:8px 0;background:#fff;border-bottom:1px solid #eee;">
+  <script>
+    atOptions = { 'key' : 'fbd5f651fd1d119b77faa3f94a6839bd', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/fbd5f651fd1d119b77faa3f94a6839bd"></script>
+</div>
+<div style="text-align:center;width:100%;padding:8px 0;background:#fff;border-bottom:1px solid #eee;">
+  <script>
+    atOptions = { 'key' : '4153c90a0251ff293c0cc6d6649e98a7', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/4153c90a0251ff293c0cc6d6649e98a7"></script>
+</div>`,
+    middle: `
+<div style="text-align:center;width:100%;padding:10px 0;background:#fff;border-top:1px solid #eee;border-bottom:1px solid #eee;margin:20px 0;">
+  <script>
+    atOptions = { 'key' : 'fbd5f651fd1d119b77faa3f94a6839bd', 'format' : 'iframe', 'height' : 90, 'width' : 728, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/fbd5f651fd1d119b77faa3f94a6839bd"></script>
+</div>`,
+    apply: `
+<div style="text-align:center;width:100%;padding:10px 0;background:#fff;margin:15px 0;border-top:1px solid #eee;border-bottom:1px solid #eee;">
+  <script>
+    atOptions = { 'key' : '4153c90a0251ff293c0cc6d6649e98a7', 'format' : 'iframe', 'height' : 60, 'width' : 468, 'params' : {} };
+  </script>
+  <script data-cfasync="false" src="https://bicea.org/22/4153c90a0251ff293c0cc6d6649e98a7"></script>
+</div>`
+  };
+}
+
+// Middleware: top + middle ads on every HTML response
 app.use(compression());
 
+app.use(async (req, res, next) => {
+  const originalSend = res.send.bind(res);
+  res.send = (body) => {
+    if (typeof body === "string" && body.includes("</body>")) {
+      const ads = getAds();
+      body = body.replace(/<body[^>]*>/, `$&${ads.top}`);
+      body = body.replace(/<footer/, `${ads.middle}<footer`);
+    }
+    return originalSend(body);
+  };
+  next();
+});
+
+// ─── MAIN PROXY HANDLER ─────────────────────────────────────────────────────
 app.use(async (req, res) => {
   const proxyHost = req.hostname;
   const incomingPath = req.originalUrl;
@@ -104,7 +153,6 @@ app.use(async (req, res) => {
         .split("JobChayan").join("JobFounder")
         .split("jobchayan").join("jobfounder");
 
-    // ─── UPDATED: replace EVERY https://<any-host> with current proxyHost ───
     const rewriteSitemapUrls = (body) => {
       const currentOrigin = `https://${proxyHost}`;
       return body.replace(
@@ -172,6 +220,7 @@ app.use(async (req, res) => {
       };
 
       const content = extractContent();
+      const ads = getAds();
 
       if (req.path === "/" || req.path === "") {
         body = `<!DOCTYPE html>
@@ -236,6 +285,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 <div class="search-box"><input type="text" placeholder="Search jobs, companies, or keywords..."><button>Search Jobs</button></div></div></section>
 <div class="container">
 <div class="apply-now-container"><h2>Ready to Take the Next Step?</h2><p style="margin-bottom:20px;font-size:18px;">Apply now and start your journey towards a brighter future</p>
+${ads.apply}
 <a href="https://ouchi.wowseries.lovestoblog.com/apply-now" class="apply-now-btn" target="_blank">Apply Now →</a></div>
 <div class="stats"><div class="stat-card"><div class="number">10K+</div><div class="label">Active Jobs</div></div>
 <div class="stat-card"><div class="number">5K+</div><div class="label">Companies</div></div>
@@ -296,6 +346,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 <div class="container"><div class="content-wrapper">
 ${content.mainContent || "<p>Content not available</p>"}
 <div style="text-align:center;margin-top:30px;padding-top:30px;border-top:2px solid #e2e8f0;">
+${ads.apply}
 <a href="https://ouchi.wowseries.lovestoblog.com/apply-now" class="apply-now-btn-inner" target="_blank">Apply Now →</a>
 </div></div></div>
 <footer class="footer"><div class="container"><div class="footer-content">
